@@ -42,7 +42,7 @@ def _run_analysis(
                 status.update(
                     label=(
                         f"Risk scoring and regulation search finished "
-                        f"({elapsed:.1f}s). Waiting for OpenRouter explanation..."
+                        f"({elapsed:.1f}s). Waiting for NVIDIA explanation..."
                     ),
                     state="running",
                     expanded=True,
@@ -50,8 +50,7 @@ def _run_analysis(
             elif node == "explain":
                 status.update(
                     label=(
-                        f"OpenRouter explanation received ({elapsed:.1f}s). "
-                        "Checking citations..."
+                        f"NVIDIA explanation received ({elapsed:.1f}s); checking citations..."
                     ),
                     state="running",
                     expanded=True,
