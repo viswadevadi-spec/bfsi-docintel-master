@@ -59,10 +59,10 @@ def generate_explanation(
     regeneration_instruction: str | None = None,
 ) -> ExplanationOutput:
     load_dotenv(PROJECT_ROOT / ".env")
-    api_key = _get_setting("OPENROUTER_API_KEY")
+    api_key = _get_setting("NVIDIA_API_KEY")
     if not api_key:
         raise RuntimeError(
-            "OPENROUTER_API_KEY is required to generate an explanation. "
+            "NVIDIA_API_KEY is required to generate an explanation. "
             "Set it in Streamlit Cloud app Secrets or the local .env file."
         )
 
@@ -96,11 +96,11 @@ def generate_explanation(
     )
     client = OpenAI(
         api_key=api_key,
-        base_url="https://openrouter.ai/api/v1",
+        base_url="https://integrate.api.nvidia.com/v1",
         timeout=90.0,
         max_retries=2,
     )
-    model = _get_setting("OPENROUTER_MODEL", "moonshotai/kimi-k3.1-pro")
+    model = _get_setting("NVIDIA_MODEL", "moonshotai/kimi-k3.1-pro")
     messages = [
         {
             "role": "system",
@@ -111,40 +111,42 @@ def generate_explanation(
         },
         {"role": "user", "content": prompt},
     ]
-    content: str | None = None
+    content_parts: list[str] = []
+    finish_reason: str | None = None
     try:
-        for reasoning_enabled in (True, False):
-            response = client.chat.completions.create(
-                model=model,
-                messages=messages,
-                response_format={"type": "json_object"},
-                extra_body={"reasoning": {"enabled": reasoning_enabled}},
-                temperature=0.1,
-                max_tokens=1000,
-            )
-            choice = response.choices[0]
-            if choice.finish_reason == "length":
-                if reasoning_enabled:
-                    continue
-                raise RuntimeError(
-                    "OpenRouter truncated the explanation at its token limit. "
-                    "Try a shorter document or a model with a larger output limit."
-                )
-            content = choice.message.content
-            if content and content.strip():
-                break
-        if not content or not content.strip():
-            raise RuntimeError(
-                "OpenRouter returned no explanation, even after retrying without "
-                "reasoning. Check model availability and try again."
-            )
+        response_stream = client.chat.completions.create(
+            model=model,
+            messages=messages,
+            response_format={"type": "json_object"},
+            extra_body={"reasoning_effort": "low"},
+            temperature=0.1,
+            max_tokens=1000,
+            stream=True,
+        )
+        for chunk in response_stream:
+            if not chunk.choices:
+                continue
+            choice = chunk.choices[0]
+            if isinstance(choice.delta.content, str):
+                content_parts.append(choice.delta.content)
+            if choice.finish_reason is not None:
+                finish_reason = choice.finish_reason
     except AuthenticationError as error:
         raise RuntimeError(
-            "OpenRouter rejected the API key (401). Create or check your key "
-            "in your OpenRouter account, update OPENROUTER_API_KEY in the "
+            "NVIDIA rejected the API key (401). Create or check your key in "
+            "your NVIDIA account, update NVIDIA_API_KEY in the "
             ".env file or process environment, and restart the app. Do not share "
             "the key."
         ) from error
+
+    if finish_reason == "length":
+        raise RuntimeError(
+            "NVIDIA truncated the explanation at its token limit. "
+            "Try a shorter document or a model with a larger output limit."
+        )
+    content = "".join(content_parts)
+    if not content.strip():
+        raise RuntimeError("NVIDIA returned an empty explanation.")
 
     explanation = ExplanationOutput.model_validate_json(content)
     if risk_result is not None:
