@@ -130,6 +130,35 @@ def _apply_styles() -> None:
             font-size: 1.12rem;
             font-weight: 750;
         }
+        .form-section-heading {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            margin: 1rem 0 0.75rem;
+            padding-top: 1rem;
+            border-top: 1px solid #edf1f5;
+        }
+        .form-section-heading:first-child {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: 0;
+        }
+        .form-section-number {
+            display: grid;
+            place-items: center;
+            width: 1.6rem;
+            height: 1.6rem;
+            border-radius: 0.5rem;
+            background: #e8f5f2;
+            color: var(--accent-dark);
+            font-size: 0.72rem;
+            font-weight: 800;
+        }
+        .form-section-title {
+            color: var(--ink);
+            font-size: 0.92rem;
+            font-weight: 750;
+        }
         .metric-card {
             min-height: 6rem;
             padding: 1rem 1.1rem;
@@ -434,61 +463,89 @@ def _render_human_gate(config: dict[str, Any], snapshot: Any) -> None:
 
 
 def _loan_application_form() -> dict[str, Any]:
-    st.markdown('<div class="section-heading">Applicant and facility details</div>', unsafe_allow_html=True)
-    st.caption("Enter the figures to assess. Source page references are captured separately.")
+    st.markdown(
+        '<div class="section-heading">Applicant and facility details</div>',
+        unsafe_allow_html=True,
+    )
+    st.caption(
+        "Enter the review figures and the page where each value appears in the document."
+    )
     with st.form("loan_application"):
+        st.markdown(
+            '<div class="form-section-heading"><span class="form-section-number">'
+            '01</span><span class="form-section-title">Applicant profile</span></div>',
+            unsafe_allow_html=True,
+        )
         profile_col, employment_col = st.columns(2)
-        applicant_name = profile_col.text_input("Applicant name")
-        employment_type = employment_col.selectbox(
-            "Employment type", ("salaried", "self_employed")
-        )
+        with profile_col:
+            applicant_name = st.text_input("Applicant name")
+            applicant_name_page = st.number_input(
+                "Applicant name source page", min_value=1, value=1, step=1
+            )
+        with employment_col:
+            employment_type = st.selectbox(
+                "Employment type", ("salaried", "self_employed")
+            )
+            employment_type_page = st.number_input(
+                "Employment type source page", min_value=1, value=1, step=1
+            )
 
-        st.markdown("##### Repayment capacity")
+        st.markdown(
+            '<div class="form-section-heading"><span class="form-section-number">'
+            '02</span><span class="form-section-title">Repayment capacity</span></div>',
+            unsafe_allow_html=True,
+        )
         income_col, emi_col = st.columns(2)
-        monthly_income = income_col.number_input(
-            "Monthly income (INR)", min_value=1.0, value=50000.0, step=1000.0
-        )
-        existing_emi = emi_col.number_input(
-            "Existing monthly EMIs (INR)", min_value=0.0, value=0.0, step=500.0
-        )
+        with income_col:
+            monthly_income = st.number_input(
+                "Monthly income (INR)",
+                min_value=1.0,
+                value=50000.0,
+                step=1000.0,
+            )
+            monthly_income_page = st.number_input(
+                "Monthly income source page", min_value=1, value=1, step=1
+            )
+        with emi_col:
+            existing_emi = st.number_input(
+                "Existing monthly EMIs (INR)",
+                min_value=0.0,
+                value=0.0,
+                step=500.0,
+            )
+            existing_emi_page = st.number_input(
+                "Existing EMIs source page", min_value=1, value=1, step=1
+            )
 
-        st.markdown("##### Requested facility")
+        st.markdown(
+            '<div class="form-section-heading"><span class="form-section-number">'
+            '03</span><span class="form-section-title">Requested facility</span></div>',
+            unsafe_allow_html=True,
+        )
         amount_col, tenure_col, score_col = st.columns(3)
-        loan_amount = amount_col.number_input(
-            "Loan amount (INR)", min_value=1.0, value=500000.0, step=10000.0
-        )
-        tenure = tenure_col.number_input(
-            "Tenure (months)", min_value=1, value=60, step=1
-        )
-        credit_score = score_col.number_input(
-            "Credit score", min_value=0, max_value=900, value=720, step=1
-        )
-
-        with st.expander("Document source page references"):
-            st.caption("Use the page where each value appears in the uploaded document.")
-            applicant_page_col, employment_page_col = st.columns(2)
-            applicant_name_page = applicant_page_col.number_input(
-                "Applicant name page", min_value=1, value=1, step=1
+        with amount_col:
+            loan_amount = st.number_input(
+                "Loan amount (INR)",
+                min_value=1.0,
+                value=500000.0,
+                step=10000.0,
             )
-            employment_type_page = employment_page_col.number_input(
-                "Employment type page", min_value=1, value=1, step=1
+            loan_amount_page = st.number_input(
+                "Loan amount source page", min_value=1, value=1, step=1
             )
-            income_page_col, emi_page_col = st.columns(2)
-            monthly_income_page = income_page_col.number_input(
-                "Monthly income page", min_value=1, value=1, step=1
+        with tenure_col:
+            tenure = st.number_input(
+                "Tenure (months)", min_value=1, value=60, step=1
             )
-            existing_emi_page = emi_page_col.number_input(
-                "Existing EMI page", min_value=1, value=1, step=1
+            tenure_page = st.number_input(
+                "Tenure source page", min_value=1, value=1, step=1
             )
-            amount_page_col, tenure_page_col = st.columns(2)
-            loan_amount_page = amount_page_col.number_input(
-                "Loan amount page", min_value=1, value=1, step=1
-            )
-            tenure_page = tenure_page_col.number_input(
-                "Tenure page", min_value=1, value=1, step=1
+        with score_col:
+            credit_score = st.number_input(
+                "Credit score", min_value=0, max_value=900, value=720, step=1
             )
             credit_score_page = st.number_input(
-                "Credit score page", min_value=1, value=1, step=1
+                "Credit score source page", min_value=1, value=1, step=1
             )
 
         submitted = st.form_submit_button(
