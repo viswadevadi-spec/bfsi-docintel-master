@@ -103,6 +103,7 @@ def explain(state: DocIntelState) -> dict[str, Any]:
         parsed_doc=state["parsed_doc"],
         regulation_context=state.get("regulation_context", []),
         risk_result=state.get("risk_result"),
+        loan_application=state.get("loan_application"),
     )
     return {"explanation": explanation.model_dump(mode="json")}
 
@@ -136,6 +137,7 @@ def regenerate_explanation(state: DocIntelState) -> dict[str, Any]:
         parsed_doc=state["parsed_doc"],
         regulation_context=state.get("regulation_context", []),
         risk_result=state.get("risk_result"),
+        loan_application=state.get("loan_application"),
         regeneration_instruction=(
             "The previous response cited pages or regulation IDs that failed "
             "deterministic validation. Regenerate using only page numbers and "

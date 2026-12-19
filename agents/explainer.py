@@ -29,10 +29,33 @@ class ExplanationOutput(BaseModel):
     cited_regulation_ids: list[str] = Field(default_factory=list)
 
 
+def _preliminary_eligibility_note(risk_result: dict[str, Any]) -> str:
+    final_risk = risk_result.get("final_risk")
+    escalate = risk_result.get("escalate")
+    if final_risk not in {"low", "medium", "high"} or not isinstance(
+        escalate, bool
+    ):
+        raise ValueError("risk_result must include final_risk and escalate.")
+
+    if final_risk == "low" and not escalate:
+        return (
+            "**Preliminary eligibility indication: PASSES the initial risk screen.** "
+            "This is based on the values entered for assessment; it is not a loan "
+            "approval or final eligibility decision. An underwriter must verify "
+            "the documents, collateral, and lender policy."
+        )
+    return (
+        "**Preliminary eligibility indication: NOT ESTABLISHED — review required.** "
+        "The initial risk screen requires underwriter review. This is not a final "
+        "rejection or ineligibility decision."
+    )
+
+
 def generate_explanation(
     parsed_doc: dict[str, Any],
     regulation_context: list[dict[str, Any]],
     risk_result: dict[str, Any] | None = None,
+    loan_application: dict[str, Any] | None = None,
     regeneration_instruction: str | None = None,
 ) -> ExplanationOutput:
     load_dotenv(PROJECT_ROOT / ".env")
@@ -46,6 +69,7 @@ def generate_explanation(
     prompt_data = {
         "document_filename": parsed_doc.get("filename", "unknown"),
         "document_pages": parsed_doc.get("pages", {}),
+        "assessed_loan_application": loan_application,
         "risk_result": risk_result,
         "regulatory_evidence": [
             {
@@ -63,7 +87,9 @@ def generate_explanation(
         "100 words. Cite document pages "
         "using their supplied page numbers and regulations only with supplied "
         "regulation IDs. Do not invent facts, rules, or citations. If an issue "
-        "cannot be determined from the evidence, say so. Return a JSON object "
+        "cannot be determined from the evidence, say so. Keep document-stated "
+        "values distinct from the assessed_loan_application values. Do not claim "
+        "final loan eligibility or approval. Return a JSON object "
         "matching this schema, without Markdown fences:\n"
         f"{json.dumps(ExplanationOutput.model_json_schema())}\n\n"
         f"Evidence JSON:\n{json.dumps(prompt_data, ensure_ascii=False, default=str)}"
@@ -120,4 +146,14 @@ def generate_explanation(
             "the key."
         ) from error
 
-    return ExplanationOutput.model_validate_json(content)
+    explanation = ExplanationOutput.model_validate_json(content)
+    if risk_result is not None:
+        eligibility_note = _preliminary_eligibility_note(risk_result)
+        explanation = explanation.model_copy(
+            update={
+                "summary_markdown": (
+                    f"{eligibility_note}\n\n{explanation.summary_markdown}"
+                )
+            }
+        )
+    return explanation

@@ -11,6 +11,7 @@
 - Calculate loan affordability and risk indicators locally using deterministic rules.
 - Use **Laya**, a local, rule-based classifier over compact loan facts, alongside the lending rules. Laya is not a separately trained machine-learning model.
 - Generate concise, evidence-based explanations with OpenRouter; retry transient API failures and validate citations, retrying once if citations fail validation.
+- Show a preliminary, rule-based eligibility indication for loan reviews; this is not an approval and still requires human underwriting.
 - Pause the workflow for human review and export an executive memo as a DOCX file.
 
 ## How it works
@@ -19,7 +20,7 @@
 2. The app extracts text and preserves page numbers for citations.
 3. For loan reviews, enter the applicant and loan details, including the source page for each field. Laya and deterministic rules calculate risk locally.
 4. ChromaDB retrieves relevant passages from the local RBI-guidance corpus.
-5. OpenRouter generates an explanation from the extracted document, risk results, and retrieved passages. The app checks cited pages and regulation IDs against the available evidence.
+5. OpenRouter generates an explanation from the extracted document, entered loan details, risk results, and retrieved passages. The app checks cited pages and regulation IDs against the available evidence.
 6. Review the result in the human-review step and download the generated memo.
 
 ## Technology
