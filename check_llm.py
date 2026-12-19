@@ -20,8 +20,8 @@ def main() -> None:
     client = OpenAI(
         api_key=api_key,
         base_url="https://integrate.api.nvidia.com/v1",
-        timeout=90.0,
-        max_retries=2,
+        timeout=180.0,
+        max_retries=0,
     )
     response_stream = client.chat.completions.create(
         model=os.environ.get("NVIDIA_MODEL", "moonshotai/kimi-k3.1-pro"),

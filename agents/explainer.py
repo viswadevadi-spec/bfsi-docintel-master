@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from openai import AuthenticationError, OpenAI
+from openai import APITimeoutError, AuthenticationError, OpenAI
 from pydantic import BaseModel, Field
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
@@ -97,8 +97,8 @@ def generate_explanation(
     client = OpenAI(
         api_key=api_key,
         base_url="https://integrate.api.nvidia.com/v1",
-        timeout=90.0,
-        max_retries=2,
+        timeout=180.0,
+        max_retries=0,
     )
     model = _get_setting("NVIDIA_MODEL", "moonshotai/kimi-k3.1-pro")
     messages = [
@@ -137,6 +137,11 @@ def generate_explanation(
             "your NVIDIA account, update NVIDIA_API_KEY in the "
             ".env file or process environment, and restart the app. Do not share "
             "the key."
+        ) from error
+    except APITimeoutError as error:
+        raise RuntimeError(
+            "NVIDIA did not complete the streamed response within 180 seconds. "
+            "Try a faster model with NVIDIA_MODEL or a shorter document."
         ) from error
 
     if finish_reason == "length":
