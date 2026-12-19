@@ -256,6 +256,16 @@ def _apply_styles() -> None:
             color: var(--ink) !important;
             -webkit-text-fill-color: var(--ink) !important;
         }
+        div[data-testid="stTextInput"] label,
+        div[data-testid="stTextInput"] p,
+        div[data-testid="stNumberInput"] label,
+        div[data-testid="stNumberInput"] p,
+        div[data-testid="stTextArea"] label,
+        div[data-testid="stTextArea"] p,
+        div[data-testid="stSelectbox"] label,
+        div[data-testid="stSelectbox"] p {
+            color: var(--muted) !important;
+        }
         div[data-testid="stNumberInput"] button {
             background: #ffffff !important;
             color: var(--muted) !important;
