@@ -60,7 +60,7 @@ def generate_explanation(
     prompt = (
         "Explain the document and its relevant regulatory evidence using only "
         "the supplied data. Return concise, factual Markdown in no more than "
-        "250 words. Cite document pages "
+        "100 words. Cite document pages "
         "using their supplied page numbers and regulations only with supplied "
         "regulation IDs. Do not invent facts, rules, or citations. If an issue "
         "cannot be determined from the evidence, say so. Return a JSON object "
@@ -94,7 +94,7 @@ def generate_explanation(
                 response_format={"type": "json_object"},
                 extra_body={"reasoning": {"enabled": reasoning_enabled}},
                 temperature=0.1,
-                max_tokens=4096,
+                max_tokens=1000,
             )
             choice = response.choices[0]
             if choice.finish_reason == "length":
