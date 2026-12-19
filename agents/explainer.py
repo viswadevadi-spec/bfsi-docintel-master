@@ -74,24 +74,44 @@ def generate_explanation(
         timeout=90.0,
         max_retries=2,
     )
+    model = _get_setting("OPENROUTER_MODEL", "moonshotai/kimi-k3.1-pro")
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are a careful financial-document compliance explainer. "
+                "Use only the supplied evidence and return valid JSON."
+            ),
+        },
+        {"role": "user", "content": prompt},
+    ]
+    content: str | None = None
     try:
-        response = client.chat.completions.create(
-            model=_get_setting("OPENROUTER_MODEL", "moonshotai/kimi-k3.1-pro"),
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "You are a careful financial-document compliance explainer. "
-                        "Use only the supplied evidence and return valid JSON."
-                    ),
-                },
-                {"role": "user", "content": prompt},
-            ],
-            response_format={"type": "json_object"},
-            extra_body={"reasoning": {"enabled": True}},
-            temperature=0.1,
-            max_tokens=4096,
-        )
+        for reasoning_enabled in (True, False):
+            response = client.chat.completions.create(
+                model=model,
+                messages=messages,
+                response_format={"type": "json_object"},
+                extra_body={"reasoning": {"enabled": reasoning_enabled}},
+                temperature=0.1,
+                max_tokens=4096,
+            )
+            choice = response.choices[0]
+            if choice.finish_reason == "length":
+                if reasoning_enabled:
+                    continue
+                raise RuntimeError(
+                    "OpenRouter truncated the explanation at its token limit. "
+                    "Try a shorter document or a model with a larger output limit."
+                )
+            content = choice.message.content
+            if content and content.strip():
+                break
+        if not content or not content.strip():
+            raise RuntimeError(
+                "OpenRouter returned no explanation, even after retrying without "
+                "reasoning. Check model availability and try again."
+            )
     except AuthenticationError as error:
         raise RuntimeError(
             "OpenRouter rejected the API key (401). Create or check your key "
@@ -100,13 +120,4 @@ def generate_explanation(
             "the key."
         ) from error
 
-    choice = response.choices[0]
-    if choice.finish_reason == "length":
-        raise RuntimeError(
-            "OpenRouter truncated the explanation at its token limit. "
-            "Try a shorter document or increase the model's output-token limit."
-        )
-    content = choice.message.content
-    if not content:
-        raise RuntimeError("OpenRouter returned an empty explanation.")
     return ExplanationOutput.model_validate_json(content)
